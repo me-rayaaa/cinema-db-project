@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}SQL-консоль{% endblock %}
+{% block content %}
+<h1>SQL-консоль</h1>
+<p class="muted">Здесь можно выполнить любой запрос на чтение к базе кинотеатра. Соединение открывается в режиме <code>mode=ro</code>, поэтому изменить данные отсюда нельзя.</p>
+
+<div class="examples">
+  {% for name, q in examples %}
+    <button type="button" class="chip" data-sql="{{ q }}">{{ name }}</button>
+  {% endfor %}
+</div>
+
+<form method="post" class="console">
+  <textarea name="sql" id="sql" rows="8" spellcheck="false">{{ sql }}</textarea>
+  <button>Выполнить (Ctrl+Enter)</button>
+</form>
+
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+
+{% if cols %}
+  <p class="muted">Строк: {{ rows|length }}{{ ' (показаны первые 300)' if rows|length == 300 }}</p>
+  <div class="scroll">
+  <table>
+    <thead><tr>{% for c in cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for row in rows %}<tr>{% for v in row %}<td>{{ v|cell('NULL') }}</td>{% endfor %}</tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ta = document.getElementById('sql');
+  document.querySelectorAll('.examples .chip').forEach(b =>
+    b.addEventListener('click', () => { ta.value = b.dataset.sql; ta.focus(); }));
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) ta.form.submit();
+  });
+</script>
+{% endblock %}

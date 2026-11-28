@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Афиша{% endblock %}
+{% block content %}
+<h1>Афиша</h1>
+
+<form class="filters" method="get">
+  <div class="days">
+    {% for d in dates %}
+      <a class="chip {{ 'on' if d.day == day }}" href="{{ url_for('index', day=d.day, genre=genre, q=search) }}">{{ d.day|ru_date }}</a>
+    {% endfor %}
+    <a class="chip {{ 'on' if day == 'all' }}" href="{{ url_for('index', day='all', genre=genre, q=search) }}">Все дни</a>
+  </div>
+  <input type="hidden" name="day" value="{{ day or '' }}">
+  <select name="genre" onchange="this.form.submit()">
+    <option value="">Все жанры</option>
+    {% for g in genres %}<option {{ 'selected' if g.name == genre }}>{{ g.name }}</option>{% endfor %}
+  </select>
+  <input type="search" name="q" value="{{ search }}" placeholder="Поиск по названию">
+  <button>Найти</button>
+</form>
+
+{% if not movies %}
+  <p class="empty">Сеансов по заданным условиям нет.</p>
+{% endif %}
+
+<div class="movies">
+{% for m in movies %}
+  <article class="movie">
+    <div class="poster" style="--h: {{ (m.info.movie_id * 47) % 360 }}">{{ m.info.title[:1] }}</div>
+    <div class="movie-body">
+      <h2>{{ m.info.title }} <span class="age">{{ m.info.age_rating }}</span></h2>
+      <p class="muted">{{ m.info.genre }} · {{ m.info.duration_min }} мин</p>
+      <div class="times">
+        {% for s in m.sessions %}
+          <a class="time {{ 'full' if s.free_seats == 0 }}" href="{{ url_for('session_page', sid=s.session_id) }}">
+            {% if day == 'all' %}<small>{{ s.start_time|ru_date }}</small>{% endif %}
+            <b>{{ s.start_time|hm }}</b>
+            <small>{{ s.hall.split(' «')[0] }} · от {{ s.base_price|rub }}</small>
+            <small class="free">свободно {{ s.free_seats }} из {{ s.total_seats }}</small>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  </article>
+{% endfor %}
+</div>
+{% endblock %}

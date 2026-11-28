@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Фильмы{% endblock %}
+{% block content %}
+<div class="head-row">
+  <h1>Фильмы</h1>
+  <a class="btn" href="{{ url_for('movie_new') }}">+ Добавить фильм</a>
+</div>
+<table>
+  <thead><tr><th>№</th><th>Название</th><th>Жанр</th><th>Длительность</th><th>Возраст</th><th>Год</th><th>Сеансов</th><th></th></tr></thead>
+  <tbody>
+  {% for m in movies %}
+    <tr>
+      <td>{{ m.id }}</td>
+      <td>{{ m.title }}</td>
+      <td>{{ m.genre }}</td>
+      <td>{{ m.duration_min }} мин</td>
+      <td>{{ m.age_rating }}</td>
+      <td>{{ m.release_year or '' }}</td>
+      <td>{{ m.sessions_count }}</td>
+      <td class="actions">
+        <a class="btn small ghost" href="{{ url_for('movie_edit', mid=m.id) }}">Изменить</a>
+        <form method="post" action="{{ url_for('movie_delete', mid=m.id) }}" onsubmit="return confirm('Удалить фильм «{{ m.title }}»?')">
+          <button class="small danger">Удалить</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="hint">Фильм, у которого есть сеансы, удалить нельзя: внешний ключ <code>sessions.movie_id</code> объявлен с <code>ON DELETE RESTRICT</code>.</p>
+{% endblock %}

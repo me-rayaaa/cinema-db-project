@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Сеансы{% endblock %}
+{% block content %}
+<h1>Сеансы</h1>
+
+<form method="post" action="{{ url_for('session_new') }}" class="form inline-form">
+  <h3>Новый сеанс</h3>
+  <label>Фильм
+    <select name="movie_id">
+      {% for m in movies %}<option value="{{ m.id }}">{{ m.title }} ({{ m.duration_min }} мин)</option>{% endfor %}
+    </select>
+  </label>
+  <label>Зал
+    <select name="hall_id">
+      {% for h in halls %}<option value="{{ h.id }}">{{ h.name }} — {{ h.capacity }} мест</option>{% endfor %}
+    </select>
+  </label>
+  <label>Начало<input type="datetime-local" name="start_time" required></label>
+  <label>Базовая цена, ₽<input type="number" name="base_price" value="400" min="1" required></label>
+  <button>Добавить</button>
+  <p class="hint">Триггер <code>trg_session_no_overlap</code> не даст поставить сеанс, если зал в это время занят (длительность фильма + 15 минут на уборку). Триггер <code>trg_session_not_past</code> запрещает сеансы в прошлом.</p>
+</form>
+
+<table>
+  <thead><tr><th>№</th><th>Дата</th><th>Время</th><th>Фильм</th><th>Зал</th><th>Цена</th><th>Продано</th><th></th></tr></thead>
+  <tbody>
+  {% for s in sessions %}
+    <tr>
+      <td>{{ s.session_id }}</td>
+      <td>{{ s.start_time|ru_date }}</td>
+      <td>{{ s.start_time|hm }}–{{ s.end_time|hm }}</td>
+      <td><a href="{{ url_for('session_page', sid=s.session_id) }}">{{ s.title }}</a></td>
+      <td>{{ s.hall }}</td>
+      <td>{{ s.base_price|rub }}</td>
+      <td>
+        <div class="bar"><i style="width: {{ (100 * s.sold_seats / s.total_seats)|round }}%"></i></div>
+        {{ s.sold_seats }} / {{ s.total_seats }}
+      </td>
+      <td class="actions">
+        <form method="post" action="{{ url_for('session_delete', sid=s.session_id) }}" onsubmit="return confirm('Удалить сеанс?')">
+          <button class="small danger">Удалить</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

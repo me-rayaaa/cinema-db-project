@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ info.title }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('index', day=info.start_time[:10]) }}">← к афише</a>
+<h1>{{ info.title }} <span class="age">{{ info.age_rating }}</span></h1>
+<p class="muted">
+  {{ info.start_time|ru_date }}, {{ info.start_time|hm }}–{{ info.end_time|hm }} ·
+  {{ info.hall }} · {{ info.genre }}, {{ movie.release_year }} · {{ info.duration_min }} мин
+</p>
+<p>{{ movie.description }}</p>
+
+{% if is_past %}
+  <div class="flash error">Сеанс уже начался — продажа билетов закрыта.</div>
+{% endif %}
+
+<form method="post" action="{{ url_for('book', sid=info.session_id) }}" class="booking">
+  <div class="hall-wrap">
+    <div class="screen">экран</div>
+    <div class="hall">
+      {% for row_num, seats in rows %}
+        <div class="row">
+          <span class="rn">{{ row_num }}</span>
+          {% for s in seats %}
+            <label class="seat {{ s.seat_type }} {{ 'taken' if s.taken }}"
+                   title="Ряд {{ row_num }}, место {{ s.seat_num }}{{ ' (VIP)' if s.seat_type == 'vip' }} — {{ s.price|rub }}">
+              <input type="checkbox" name="seat" value="{{ s.id }}" data-price="{{ s.price }}"
+                     data-label="ряд {{ row_num }}, место {{ s.seat_num }}"
+                     {{ 'disabled' if s.taken or is_past }}>
+              <span>{{ s.seat_num }}</span>
+            </label>
+          {% endfor %}
+          <span class="rn">{{ row_num }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="legend">
+      <span><i class="seat-i"></i> свободно · {{ info.base_price|rub }}</span>
+      <span><i class="seat-i vip"></i> VIP · {{ (info.base_price * 1.5)|rub }}</span>
+      <span><i class="seat-i taken"></i> занято</span>
+      <span><i class="seat-i on"></i> выбрано</span>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <h3>Бронирование</h3>
+    <p class="muted">Продано {{ info.sold_seats }} из {{ info.total_seats }} мест</p>
+    <div id="picked" class="muted">Места не выбраны</div>
+    <div class="total">Итого: <b id="total">0 ₽</b></div>
+    <label>Имя и фамилия<input name="full_name" required placeholder="Иванов Иван"></label>
+    <label>Телефон<input name="phone" required placeholder="+79001112233"></label>
+    <label>E-mail (необязательно)<input name="email" type="email" placeholder="you@mail.ru"></label>
+    <button id="bookbtn" {{ 'disabled' if is_past }}>Забронировать</button>
+    <p class="hint">Бронь выполняется одной транзакцией: если хотя бы одно место уже заняли, не создастся ни один билет.</p>
+  </aside>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const boxes = document.querySelectorAll('.seat input');
+  const fmt = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
+  function update() {
+    const picked = [...boxes].filter(b => b.checked);
+    document.getElementById('total').textContent = fmt(picked.reduce((s, b) => s + +b.dataset.price, 0));
+    document.getElementById('picked').textContent = picked.length
+      ? picked.map(b => b.dataset.label).join('; ')
+      : 'Места не выбраны';
+  }
+  boxes.forEach(b => b.addEventListener('change', update));
+</script>
+{% endblock %}

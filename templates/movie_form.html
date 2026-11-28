@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Новый фильм' if is_new else 'Редактирование фильма' }}{% endblock %}
+{% macro v(name) %}{{ movie[name] if movie and movie[name] is not none else '' }}{% endmacro %}
+{% block content %}
+<a class="back" href="{{ url_for('admin_movies') }}">← к списку фильмов</a>
+<h1>{{ 'Новый фильм' if is_new else 'Редактирование фильма' }}</h1>
+
+<form method="post" class="form">
+  <label>Название<input name="title" value="{{ v('title') }}" required></label>
+  <label>Жанр
+    <select name="genre_id">
+      {% for g in genres %}
+        <option value="{{ g.id }}" {{ 'selected' if v('genre_id') == g.id|string }}>{{ g.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <div class="two">
+    <label>Длительность, мин<input name="duration_min" type="number" value="{{ v('duration_min') }}" required></label>
+    <label>Год выпуска<input name="release_year" type="number" value="{{ v('release_year') }}"></label>
+  </div>
+  <label>Возрастной рейтинг
+    <select name="age_rating">
+      {% for a in ['0+', '6+', '12+', '16+', '18+'] %}
+        <option {{ 'selected' if v('age_rating') == a }}>{{ a }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Описание<textarea name="description" rows="4">{{ v('description') }}</textarea></label>
+  <button>{{ 'Добавить' if is_new else 'Сохранить' }}</button>
+  <p class="hint">Длительность проверяется ограничением <code>CHECK (duration_min BETWEEN 30 AND 300)</code>, год — <code>CHECK (release_year BETWEEN 1895 AND 2100)</code>. Попробуйте ввести 500 минут, и база отклонит запись.</p>
+</form>
+{% endblock %}

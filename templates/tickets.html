@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Мои билеты{% endblock %}
+{% block content %}
+<h1>Мои билеты</h1>
+<form class="filters" method="get">
+  <input name="phone" value="{{ phone }}" placeholder="Телефон, например +79001112233" required>
+  <button>Показать</button>
+  <span class="muted">Для проверки: +79001112233, +79002223344, +79003334455</span>
+</form>
+
+{% if phone and not client %}
+  <p class="empty">Клиент с таким телефоном не найден.</p>
+{% elif client %}
+  <div class="client-card">
+    <div><b>{{ client.full_name }}</b><br><span class="muted">{{ client.phone }}{% if client.email %} · {{ client.email }}{% endif %} · клиент с {{ client.created_at[:10] }}</span></div>
+    <div class="stats">
+      <span>Действующих билетов: <b>{{ totals.active }}</b></span>
+      <span>На сумму: <b>{{ totals.total|rub }}</b></span>
+      <span>К оплате: <b>{{ totals.to_pay|rub }}</b></span>
+      {% if totals.to_pay %}
+      <form method="post" action="{{ url_for('pay_all') }}">
+        <input type="hidden" name="phone" value="{{ phone }}"><button>Оплатить все брони</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <table>
+    <thead><tr><th>№</th><th>Фильм</th><th>Сеанс</th><th>Зал</th><th>Место</th><th>Цена</th><th>Статус</th><th></th></tr></thead>
+    <tbody>
+    {% for t in tickets %}
+      <tr class="{{ t.status }}">
+        <td>{{ t.id }}</td>
+        <td>{{ t.title }}</td>
+        <td>{{ t.start_time|ru_date }}, {{ t.start_time|hm }}</td>
+        <td>{{ t.hall }}</td>
+        <td>ряд {{ t.row_num }}, место {{ t.seat_num }}{{ ' · VIP' if t.seat_type == 'vip' }}</td>
+        <td>{{ t.price|rub }}</td>
+        <td><span class="status {{ t.status }}">{{ STATUS_RU[t.status] }}</span></td>
+        <td class="actions">
+          {% if t.upcoming and t.status != 'cancelled' %}
+            {% if t.status == 'booked' %}
+            <form method="post" action="{{ url_for('ticket_action', tid=t.id, action='pay') }}">
+              <input type="hidden" name="phone" value="{{ phone }}"><button class="small">Оплатить</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('ticket_action', tid=t.id, action='cancel') }}">
+              <input type="hidden" name="phone" value="{{ phone }}"><button class="small ghost">Отменить</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="empty">Билетов пока нет.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% endif %}
+{% endblock %}

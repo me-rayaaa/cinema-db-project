@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Афиша{% endblock %} — кинотеатр «Синема»</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="{{ url_for('index') }}"><span class="logo-mark">▶</span> Синема</a>
+  <nav>
+    {% set ep = request.endpoint %}
+    <a href="{{ url_for('index') }}" class="{{ 'active' if ep in ('index', 'session_page') }}">Афиша</a>
+    <a href="{{ url_for('my_tickets') }}" class="{{ 'active' if ep == 'my_tickets' }}">Мои билеты</a>
+    <a href="{{ url_for('admin_movies') }}" class="{{ 'active' if ep in ('admin_movies', 'movie_new', 'movie_edit') }}">Фильмы</a>
+    <a href="{{ url_for('admin_sessions') }}" class="{{ 'active' if ep == 'admin_sessions' }}">Сеансы</a>
+    <a href="{{ url_for('reports') }}" class="{{ 'active' if ep == 'reports' }}">Отчёты</a>
+    <a href="{{ url_for('sql_console') }}" class="{{ 'active' if ep == 'sql_console' }}">SQL-консоль</a>
+  </nav>
+</header>
+
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+{% set log = sql_log() %}
+{% if log %}
+<section class="sqllog">
+  <details {{ 'open' if request.endpoint != 'reports' }}>
+    <summary>SQL-запросы, выполненные для этой страницы: {{ log|length }}</summary>
+    {% for e in log %}
+      <div class="q">
+        <pre>{{ e.sql }}</pre>
+        <div class="meta">{% if e.params %}параметры: {{ e.params }} · {% endif %}{{ e.ms }} мс</div>
+      </div>
+    {% endfor %}
+  </details>
+</section>
+{% endif %}
+
+<footer>Учебный проект по дисциплине «Базы данных» · Flask + SQLite · запросы без ORM</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>
