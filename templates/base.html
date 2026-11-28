@@ -4,21 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Афиша{% endblock %} — кинотеатр «Синема»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="page-{{ request.endpoint }}">
 <header class="top">
-  <a class="logo" href="{{ url_for('index') }}"><span class="logo-mark">▶</span> Синема</a>
+  <a class="logo" href="{{ url_for('index') }}">
+    <span class="logo-mark"><i></i></span>
+    <span class="logo-text">Синема</span>
+  </a>
   <nav>
     {% set ep = request.endpoint %}
     <a href="{{ url_for('index') }}" class="{{ 'active' if ep in ('index', 'session_page') }}">Афиша</a>
     <a href="{{ url_for('my_tickets') }}" class="{{ 'active' if ep == 'my_tickets' }}">Мои билеты</a>
-    <a href="{{ url_for('admin_movies') }}" class="{{ 'active' if ep in ('admin_movies', 'movie_new', 'movie_edit') }}">Фильмы</a>
-    <a href="{{ url_for('admin_sessions') }}" class="{{ 'active' if ep == 'admin_sessions' }}">Сеансы</a>
     <a href="{{ url_for('reports') }}" class="{{ 'active' if ep == 'reports' }}">Отчёты</a>
-    <a href="{{ url_for('sql_console') }}" class="{{ 'active' if ep == 'sql_console' }}">SQL-консоль</a>
+    <span class="nav-sep"></span>
+    <a href="{{ url_for('admin_movies') }}" class="admin {{ 'active' if ep in ('admin_movies', 'movie_new', 'movie_edit') }}">Фильмы</a>
+    <a href="{{ url_for('admin_sessions') }}" class="admin {{ 'active' if ep == 'admin_sessions' }}">Сеансы</a>
+    <a href="{{ url_for('sql_console') }}" class="admin {{ 'active' if ep == 'sql_console' }}">SQL</a>
   </nav>
 </header>
+
+{% block hero %}{% endblock %}
 
 <main>
   {% with messages = get_flashed_messages(with_categories=true) %}
@@ -30,8 +39,8 @@
 {% set log = sql_log() %}
 {% if log %}
 <section class="sqllog">
-  <details {{ 'open' if request.endpoint != 'reports' }}>
-    <summary>SQL-запросы, выполненные для этой страницы: {{ log|length }}</summary>
+  <details>
+    <summary><span class="sql-badge">SQL</span> Запросы к базе данных на этой странице: {{ log|length }}</summary>
     {% for e in log %}
       <div class="q">
         <pre>{{ e.sql }}</pre>
@@ -42,7 +51,12 @@
 </section>
 {% endif %}
 
-<footer>Учебный проект по дисциплине «Базы данных» · Flask + SQLite · запросы без ORM</footer>
+<footer>
+  <div class="foot-inner">
+    <a class="logo" href="{{ url_for('index') }}"><span class="logo-mark"><i></i></span><span class="logo-text">Синема</span></a>
+    <p>Учебный проект по дисциплине «Базы данных» · Flask + SQLite · SQL-запросы без ORM</p>
+  </div>
+</footer>
 {% block scripts %}{% endblock %}
 </body>
 </html>

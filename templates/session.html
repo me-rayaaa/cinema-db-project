@@ -1,21 +1,42 @@
 {% extends "base.html" %}
+{% from "_macros.html" import poster %}
 {% block title %}{{ info.title }}{% endblock %}
-{% block content %}
-<a class="back" href="{{ url_for('index', day=info.start_time[:10]) }}">← к афише</a>
-<h1>{{ info.title }} <span class="age">{{ info.age_rating }}</span></h1>
-<p class="muted">
-  {{ info.start_time|ru_date }}, {{ info.start_time|hm }}–{{ info.end_time|hm }} ·
-  {{ info.hall }} · {{ info.genre }}, {{ movie.release_year }} · {{ info.duration_min }} мин
-</p>
-<p>{{ movie.description }}</p>
 
+{% block hero %}
+<section class="hero hero-sm" style="--h: {{ (info.movie_id * 47) % 360 }}">
+  <div class="hero-bg"></div>
+  <div class="hero-inner">
+    <div class="hero-poster">{{ poster(info.movie_id, info.title, info.age_rating) }}</div>
+    <div class="hero-text">
+      <a class="back" href="{{ url_for('index', day=info.start_time[:10]) }}">← к афише</a>
+      <h1 class="hero-title">{{ info.title }}</h1>
+      <div class="hero-meta">
+        <span class="tag">{{ info.age_rating }}</span>
+        <span>{{ info.genre }}</span><span class="dot"></span>
+        <span>{{ movie.release_year }}</span><span class="dot"></span>
+        <span>{{ info.duration_min }} мин</span>
+      </div>
+      <p class="hero-desc">{{ movie.description }}</p>
+      <div class="facts">
+        <div><small>Дата</small><b>{{ info.start_time|ru_date }}</b></div>
+        <div><small>Время</small><b>{{ info.start_time|hm }} – {{ info.end_time|hm }}</b></div>
+        <div><small>Зал</small><b>{{ info.hall }}</b></div>
+        <div><small>Свободно</small><b>{{ info.total_seats - info.sold_seats }} из {{ info.total_seats }}</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
 {% if is_past %}
-  <div class="flash error">Сеанс уже начался — продажа билетов закрыта.</div>
+  <div class="flash error">Сеанс уже начался, продажа билетов закрыта.</div>
 {% endif %}
 
 <form method="post" action="{{ url_for('book', sid=info.session_id) }}" class="booking">
   <div class="hall-wrap">
-    <div class="screen">экран</div>
+    <h2 class="section-title">Выберите места</h2>
+    <div class="screen"><span>экран</span></div>
     <div class="hall">
       {% for row_num, seats in rows %}
         <div class="row">
@@ -24,7 +45,7 @@
             <label class="seat {{ s.seat_type }} {{ 'taken' if s.taken }}"
                    title="Ряд {{ row_num }}, место {{ s.seat_num }}{{ ' (VIP)' if s.seat_type == 'vip' }} — {{ s.price|rub }}">
               <input type="checkbox" name="seat" value="{{ s.id }}" data-price="{{ s.price }}"
-                     data-label="ряд {{ row_num }}, место {{ s.seat_num }}"
+                     data-row="{{ row_num }}" data-num="{{ s.seat_num }}" data-vip="{{ 1 if s.seat_type == 'vip' else 0 }}"
                      {{ 'disabled' if s.taken or is_past }}>
               <span>{{ s.seat_num }}</span>
             </label>
@@ -34,22 +55,26 @@
       {% endfor %}
     </div>
     <div class="legend">
-      <span><i class="seat-i"></i> свободно · {{ info.base_price|rub }}</span>
-      <span><i class="seat-i vip"></i> VIP · {{ (info.base_price * 1.5)|rub }}</span>
-      <span><i class="seat-i taken"></i> занято</span>
-      <span><i class="seat-i on"></i> выбрано</span>
+      <span><i class="seat-i"></i>Стандарт · {{ info.base_price|rub }}</span>
+      <span><i class="seat-i vip"></i>VIP · {{ (info.base_price * 1.5)|rub }}</span>
+      <span><i class="seat-i taken"></i>Занято</span>
+      <span><i class="seat-i on"></i>Ваш выбор</span>
     </div>
   </div>
 
   <aside class="panel">
-    <h3>Бронирование</h3>
-    <p class="muted">Продано {{ info.sold_seats }} из {{ info.total_seats }} мест</p>
-    <div id="picked" class="muted">Места не выбраны</div>
-    <div class="total">Итого: <b id="total">0 ₽</b></div>
+    <div class="ticket-top">
+      <small>{{ info.start_time|ru_date }} · {{ info.start_time|hm }}</small>
+      <b>{{ info.title }}</b>
+      <small>{{ info.hall }}</small>
+    </div>
+    <div class="ticket-cut"></div>
+    <div id="picked" class="picked"><span class="muted">Выберите места на схеме</span></div>
+    <div class="total"><span>Итого</span><b id="total">0 ₽</b></div>
     <label>Имя и фамилия<input name="full_name" required placeholder="Иванов Иван"></label>
     <label>Телефон<input name="phone" required placeholder="+79001112233"></label>
-    <label>E-mail (необязательно)<input name="email" type="email" placeholder="you@mail.ru"></label>
-    <button id="bookbtn" {{ 'disabled' if is_past }}>Забронировать</button>
+    <label>E-mail <span class="muted">(необязательно)</span><input name="email" type="email" placeholder="you@mail.ru"></label>
+    <button id="bookbtn" class="btn-lg" {{ 'disabled' if is_past }}>Забронировать</button>
     <p class="hint">Бронь выполняется одной транзакцией: если хотя бы одно место уже заняли, не создастся ни один билет.</p>
   </aside>
 </form>
@@ -62,9 +87,9 @@
   function update() {
     const picked = [...boxes].filter(b => b.checked);
     document.getElementById('total').textContent = fmt(picked.reduce((s, b) => s + +b.dataset.price, 0));
-    document.getElementById('picked').textContent = picked.length
-      ? picked.map(b => b.dataset.label).join('; ')
-      : 'Места не выбраны';
+    document.getElementById('picked').innerHTML = picked.length
+      ? picked.map(b => `<span class="pick ${b.dataset.vip === '1' ? 'vip' : ''}">Ряд ${b.dataset.row} · место ${b.dataset.num}<b>${fmt(+b.dataset.price)}</b></span>`).join('')
+      : '<span class="muted">Выберите места на схеме</span>';
   }
   boxes.forEach(b => b.addEventListener('change', update));
 </script>

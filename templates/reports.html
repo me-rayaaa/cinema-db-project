@@ -2,11 +2,13 @@
 {% block title %}Отчёты{% endblock %}
 {% block content %}
 <h1>Отчёты</h1>
-<p class="muted">Каждый отчёт строится одним SQL-запросом. Текст запроса открывается под таблицей.</p>
+<p class="muted" style="margin-top:-12px; margin-bottom:28px">Каждый отчёт строится одним SQL-запросом. Текст запроса открывается под таблицей.</p>
 
+<div class="reports-grid">
 {% for r in results %}
-<section class="report">
+<section class="report {{ 'wide' if loop.index0 in [0, 4, 5, 7] }}">
   <h2>{{ r.title }}</h2>
+  <div class="scroll">
   <table>
     <thead><tr>{% for c in r.cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
     <tbody>
@@ -17,7 +19,9 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
   <details class="sql-src"><summary>Показать SQL</summary><pre>{{ r.sql }}</pre></details>
 </section>
 {% endfor %}
+</div>
 {% endblock %}

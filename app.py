@@ -141,6 +141,29 @@ def ru_date(value: str) -> str:
     return f"{d.day} {MONTHS[d.month - 1]}, {WEEKDAYS[d.weekday()]}"
 
 
+MONTHS_SHORT = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
+
+
+@app.template_filter("wday")
+def wday(value: str) -> str:
+    d = date.fromisoformat(value[:10])
+    if d == date.today():
+        return "сегодня"
+    if (d - date.today()).days == 1:
+        return "завтра"
+    return WEEKDAYS[d.weekday()]
+
+
+@app.template_filter("dnum")
+def dnum(value: str) -> int:
+    return date.fromisoformat(value[:10]).day
+
+
+@app.template_filter("mon")
+def mon(value: str) -> str:
+    return MONTHS_SHORT[date.fromisoformat(value[:10]).month - 1]
+
+
 @app.template_filter("hm")
 def hm(value: str) -> str:
     return value[11:16] if value else ""
@@ -210,8 +233,33 @@ def index():
         group = list(group)
         movies.append({"info": group[0], "sessions": group})
 
+    # Баннер: фильм с наибольшим числом проданных билетов на ближайшие сеансы
+    hero = query("""
+        SELECT m.id, m.title, m.description, m.duration_min, m.age_rating,
+               m.release_year, g.name AS genre,
+               SUM(v.sold_seats) AS sold
+        FROM v_session_info v
+        JOIN movies m ON m.id = v.movie_id
+        JOIN genres g ON g.id = m.genre_id
+        WHERE v.start_time > datetime('now', 'localtime')
+        GROUP BY m.id, m.title, m.description, m.duration_min, m.age_rating, m.release_year, g.name
+        ORDER BY sold DESC
+        LIMIT 1
+    """, one=True)
+    hero_sessions = []
+    if hero:
+        hero_sessions = query("""
+            SELECT session_id, start_time, hall
+            FROM v_session_info
+            WHERE movie_id = ? AND start_time > datetime('now', 'localtime')
+              AND sold_seats < total_seats
+            ORDER BY start_time
+            LIMIT 4
+        """, (hero["id"],))
+
     return render_template("index.html", movies=movies, dates=dates, genres=genres,
-                           day=day, genre=genre, search=search)
+                           day=day, genre=genre, search=search,
+                           hero=hero, hero_sessions=hero_sessions)
 
 
 # =====================================================================

@@ -1,0 +1,8 @@
+{# Постер фильма. Картинок нет, поэтому постер рисуется на CSS:
+   цвет зависит от id фильма, на постере название и возрастной рейтинг. #}
+{% macro poster(id, title, age, size='') -%}
+<div class="poster {{ size }}" style="--h: {{ (id * 47) % 360 }}">
+  <span class="poster-age">{{ age }}</span>
+  <span class="poster-title">{{ title }}</span>
+</div>
+{%- endmacro %}

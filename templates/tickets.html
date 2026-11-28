@@ -14,9 +14,9 @@
   <div class="client-card">
     <div><b>{{ client.full_name }}</b><br><span class="muted">{{ client.phone }}{% if client.email %} · {{ client.email }}{% endif %} · клиент с {{ client.created_at[:10] }}</span></div>
     <div class="stats">
-      <span>Действующих билетов: <b>{{ totals.active }}</b></span>
-      <span>На сумму: <b>{{ totals.total|rub }}</b></span>
-      <span>К оплате: <b>{{ totals.to_pay|rub }}</b></span>
+      <span>Действующих билетов<b>{{ totals.active }}</b></span>
+      <span>На сумму<b>{{ totals.total|rub }}</b></span>
+      <span>К оплате<b>{{ totals.to_pay|rub }}</b></span>
       {% if totals.to_pay %}
       <form method="post" action="{{ url_for('pay_all') }}">
         <input type="hidden" name="phone" value="{{ phone }}"><button>Оплатить все брони</button>

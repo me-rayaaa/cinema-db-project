@@ -1,45 +1,94 @@
 {% extends "base.html" %}
+{% from "_macros.html" import poster %}
 {% block title %}Афиша{% endblock %}
-{% block content %}
-<h1>Афиша</h1>
 
-<form class="filters" method="get">
-  <div class="days">
-    {% for d in dates %}
-      <a class="chip {{ 'on' if d.day == day }}" href="{{ url_for('index', day=d.day, genre=genre, q=search) }}">{{ d.day|ru_date }}</a>
-    {% endfor %}
-    <a class="chip {{ 'on' if day == 'all' }}" href="{{ url_for('index', day='all', genre=genre, q=search) }}">Все дни</a>
+{% block hero %}
+{% if hero %}
+<section class="hero" style="--h: {{ (hero.id * 47) % 360 }}">
+  <div class="hero-bg"></div>
+  <div class="hero-inner">
+    <div class="hero-text">
+      <span class="eyebrow">Хит недели · продано {{ hero.sold }} билетов</span>
+      <h1 class="hero-title">{{ hero.title }}</h1>
+      <div class="hero-meta">
+        <span class="tag">{{ hero.age_rating }}</span>
+        <span>{{ hero.genre }}</span><span class="dot"></span>
+        <span>{{ hero.release_year }}</span><span class="dot"></span>
+        <span>{{ hero.duration_min // 60 }} ч {{ hero.duration_min % 60 }} мин</span>
+      </div>
+      <p class="hero-desc">{{ hero.description }}</p>
+      {% if hero_sessions %}
+      <div class="hero-times">
+        {% for s in hero_sessions %}
+          <a class="hero-time" href="{{ url_for('session_page', sid=s.session_id) }}">
+            <small>{{ s.start_time|wday }}, {{ s.start_time|dnum }} {{ s.start_time|mon }}</small>
+            <b>{{ s.start_time|hm }}</b>
+          </a>
+        {% endfor %}
+      </div>
+      <a class="btn btn-lg" href="{{ url_for('session_page', sid=hero_sessions[0].session_id) }}">Купить билет</a>
+      {% endif %}
+    </div>
+    <div class="hero-poster">{{ poster(hero.id, hero.title, hero.age_rating, 'lg') }}</div>
   </div>
-  <input type="hidden" name="day" value="{{ day or '' }}">
-  <select name="genre" onchange="this.form.submit()">
-    <option value="">Все жанры</option>
-    {% for g in genres %}<option {{ 'selected' if g.name == genre }}>{{ g.name }}</option>{% endfor %}
-  </select>
-  <input type="search" name="q" value="{{ search }}" placeholder="Поиск по названию">
-  <button>Найти</button>
-</form>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="section-head">
+  <h2 class="section-title">Расписание</h2>
+  <form class="search" method="get">
+    <input type="hidden" name="day" value="{{ day or '' }}">
+    <select name="genre" onchange="this.form.submit()">
+      <option value="">Все жанры</option>
+      {% for g in genres %}<option {{ 'selected' if g.name == genre }}>{{ g.name }}</option>{% endfor %}
+    </select>
+    <input type="search" name="q" value="{{ search }}" placeholder="Найти фильм…">
+  </form>
+</div>
+
+<div class="datebar">
+  {% for d in dates %}
+    <a class="date {{ 'on' if d.day == day }}" href="{{ url_for('index', day=d.day, genre=genre, q=search) }}">
+      <small>{{ d.day|wday }}</small>
+      <b>{{ d.day|dnum }}</b>
+      <small>{{ d.day|mon }}</small>
+    </a>
+  {% endfor %}
+  <a class="date all {{ 'on' if day == 'all' }}" href="{{ url_for('index', day='all', genre=genre, q=search) }}">
+    <small>все</small><b>∞</b><small>дни</small>
+  </a>
+</div>
+
+<div class="genres">
+  <a class="chip {{ 'on' if not genre }}" href="{{ url_for('index', day=day, q=search) }}">Все</a>
+  {% for g in genres %}
+    <a class="chip {{ 'on' if g.name == genre }}" href="{{ url_for('index', day=day, genre=g.name, q=search) }}">{{ g.name }}</a>
+  {% endfor %}
+</div>
 
 {% if not movies %}
   <p class="empty">Сеансов по заданным условиям нет.</p>
 {% endif %}
 
-<div class="movies">
+<div class="grid">
 {% for m in movies %}
-  <article class="movie">
-    <div class="poster" style="--h: {{ (m.info.movie_id * 47) % 360 }}">{{ m.info.title[:1] }}</div>
-    <div class="movie-body">
-      <h2>{{ m.info.title }} <span class="age">{{ m.info.age_rating }}</span></h2>
-      <p class="muted">{{ m.info.genre }} · {{ m.info.duration_min }} мин</p>
-      <div class="times">
-        {% for s in m.sessions %}
-          <a class="time {{ 'full' if s.free_seats == 0 }}" href="{{ url_for('session_page', sid=s.session_id) }}">
-            {% if day == 'all' %}<small>{{ s.start_time|ru_date }}</small>{% endif %}
-            <b>{{ s.start_time|hm }}</b>
-            <small>{{ s.hall.split(' «')[0] }} · от {{ s.base_price|rub }}</small>
-            <small class="free">свободно {{ s.free_seats }} из {{ s.total_seats }}</small>
-          </a>
-        {% endfor %}
-      </div>
+  <article class="card">
+    <a class="card-poster" href="{{ url_for('session_page', sid=m.sessions[0].session_id) }}">
+      {{ poster(m.info.movie_id, m.info.title, m.info.age_rating) }}
+    </a>
+    <h3>{{ m.info.title }}</h3>
+    <p class="card-meta">{{ m.info.genre }} · {{ m.info.duration_min }} мин</p>
+    <div class="slots">
+      {% for s in m.sessions %}
+        <a class="slot {{ 'full' if s.free_seats == 0 }}" href="{{ url_for('session_page', sid=s.session_id) }}"
+           title="{{ s.hall }} · свободно {{ s.free_seats }} из {{ s.total_seats }}">
+          {% if day == 'all' %}<small>{{ s.start_time|dnum }} {{ s.start_time|mon }}</small>{% endif %}
+          <b>{{ s.start_time|hm }}</b>
+          <small>{{ s.base_price|rub }}</small>
+        </a>
+      {% endfor %}
     </div>
   </article>
 {% endfor %}
