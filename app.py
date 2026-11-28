@@ -7,7 +7,7 @@ DELETE, транзакции BEGIN/COMMIT/ROLLBACK). ORM не используе
 
 Запуск:
     pip install flask
-    python app.py            # создаст cinema.db при первом запуске
+    python app.py            # http://127.0.0.1:8000, создаст cinema.db при первом запуске
     python app.py --reset    # пересоздать базу с тестовыми данными
 """
 import os
@@ -671,4 +671,7 @@ def init_db_command():
 
 if __name__ == "__main__":
     init_db(reset="--reset" in sys.argv)
-    app.run(debug=True)
+    # Порт 8000: на macOS порт 5000 занят AirPlay. Другой порт: PORT=8080 python app.py
+    port = int(os.environ.get("PORT", 8000))
+    print(f"Откройте в браузере: http://127.0.0.1:{port}")
+    app.run(debug=True, port=port)
