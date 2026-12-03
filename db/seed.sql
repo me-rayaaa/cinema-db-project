@@ -39,11 +39,13 @@ FROM halls h
 JOIN n r ON r.i <= h.rows_count
 JOIN n s ON s.i <= h.seats_per_row;
 
--- Сеансы на 5 дней вперёд: дни × слоты расписания; фильм выбирается по формуле
+-- Сеансы на 9 дней, начиная с сегодняшнего (запуск 3 декабря → афиша 3–11 декабря).
+-- Дни × слоты расписания; фильм выбирается по формуле.
+-- Сегодняшние сеансы, время которых уже прошло, не создаются (их запретил бы триггер).
 WITH RECURSIVE days(d) AS (
-    SELECT 1
+    SELECT 0
     UNION ALL
-    SELECT d + 1 FROM days WHERE d < 5
+    SELECT d + 1 FROM days WHERE d < 8
 ),
 slots(hall_id, slot, tm, price) AS (
     VALUES (1, 0, '10:00', 350), (1, 1, '13:30', 400), (1, 2, '17:00', 450), (1, 3, '20:30', 500),
@@ -56,6 +58,7 @@ SELECT ((d * 3 + slot * 5 + hall_id) % 8) + 1,
        datetime(date('now', 'localtime', '+' || d || ' day') || ' ' || tm),
        price
 FROM days, slots
+WHERE datetime(date('now', 'localtime', '+' || d || ' day') || ' ' || tm) > datetime('now', 'localtime')
 ORDER BY d, hall_id, slot;
 
 INSERT INTO clients (full_name, phone, email) VALUES
